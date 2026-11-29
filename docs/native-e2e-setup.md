@@ -188,7 +188,8 @@ up-to-date `main` checkout once the english-mandarin-pair packs are on `main`, w
 
    Use your own paths; the two zips need different file names. The host records the package's
    SHA-256 in `build-inputs.json` and `image.json` (`vb_cable_ab_sha256`); the guest installs
-   every signed `VBCABLE_*Setup_x64.exe` in it like VB-Cable (`-i -h`) and waits up to
+   every signed `VBCABLE_*Setup_x64.exe` or `VBCable_AB_PackSetup.exe` (pack45) in it like
+   VB-Cable (`-i -h`) and waits up to
    5 minutes for the four endpoints, else the build stops in step `vb-cable-ab`. Confirm the
    driver prompt in the VM console (Hyper-V Manager › `lianiq-native-e2e` › **Connect**) if
    Windows shows one. Without `-VbCableAbPackage` the image is built exactly as before.
@@ -307,8 +308,8 @@ stops the build or the run instead of passing silently.
 
 - The VB-Cable installer accepts the silent flags `-i -h`; otherwise its window or a driver
   prompt appears in the VM console and the build waits for the two cable endpoints.
-- The VB-Cable A+B package holds its signed installers as `VBCABLE_*Setup_x64.exe` (in any
-  folder of the zip) with the same silent flags; otherwise the build stops in step
+- The VB-Cable A+B package holds its signed installers as `VBCABLE_*Setup_x64.exe` or, from
+  pack45, one `VBCable_AB_PackSetup.exe` (in any folder of the zip) with the same silent flags; otherwise the build stops in step
   `vb-cable-ab` (no installer found) or waits for the four endpoints as above.
 - The guest trusts the Authenticode chains of the Python and VB-Cable installers offline (the
   root certificates ship with the evaluation image); otherwise provisioning stops at the
