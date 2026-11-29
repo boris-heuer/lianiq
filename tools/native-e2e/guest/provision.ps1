@@ -251,8 +251,13 @@ try {
         Invoke-Step 'vb-cable-ab' {
             $package = Join-Path $Setup 'vbcable-ab'
             Expand-Archive -LiteralPath (Join-Path $Setup $inputs.vb_cable_ab.file) -DestinationPath $package -Force
-            $setupExes = @(Get-ChildItem -LiteralPath $package -Recurse -File -Filter 'VBCABLE_*Setup_x64.exe')
-            if ($setupExes.Count -eq 0) { throw 'The VB-Cable A+B package holds no VBCABLE_*Setup_x64.exe.' }
+            # Pack43 holds VBCABLE_*Setup_x64.exe per cable; pack45 holds one VBCable_AB_PackSetup.exe
+            # (same vendor flags) that installs both cables.
+            $setupExes = @(Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
+                    $_.Name -like 'VBCABLE_*Setup_x64.exe' -or $_.Name -eq 'VBCable_AB_PackSetup.exe' })
+            if ($setupExes.Count -eq 0) {
+                throw 'The VB-Cable A+B package holds no VBCABLE_*Setup_x64.exe or VBCable_AB_PackSetup.exe.'
+            }
             Write-Host 'Installing VB-Cable A+B. If Windows asks to trust the driver publisher, confirm it in the VM console.'
             foreach ($setupExe in $setupExes) {
                 Assert-Signed $setupExe.FullName
