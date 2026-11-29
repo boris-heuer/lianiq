@@ -48,6 +48,8 @@ def test_the_guest_installs_a_plus_b_like_vb_cable_and_waits_for_its_endpoints()
     step = step[: step.index("Invoke-Step 'test-phrase'")]
     assert PROVISION.index("Invoke-Step 'vb-cable'") < PROVISION.index("Invoke-Step 'vb-cable-ab'")
     assert "Assert-Signed $setupExe.FullName" in step
+    assert "$_.Name -like 'VBCABLE_*Setup_x64.exe'" in step  # pack43
+    assert "$_.Name -eq 'VBCable_AB_PackSetup.exe'" in step  # pack45
     assert "-ArgumentList @('-i', '-h') -Wait" in step
     assert "Get-ActiveEndpointName 'Render'" in step and "Get-ActiveEndpointName 'Capture'" in step
     names = {f"CABLE-{cable} {end}" for cable in "AB" for end in ("Input", "Output")}
