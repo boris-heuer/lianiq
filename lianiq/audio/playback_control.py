@@ -30,17 +30,17 @@ def play_pcm_interruptible(
     if audio.ndim == 1:
         audio = audio.reshape(-1, 1)
     if device is None:
-        return _write(sd, audio, sample_rate, None, None, stop)
+        return write_blocks(sd, audio, sample_rate, None, None, stop)
     try:
         settings = sd.WasapiSettings(auto_convert=True)
-        return _write(sd, audio, sample_rate, device, settings, stop)
+        return write_blocks(sd, audio, sample_rate, device, settings, stop)
     except sd.PortAudioError:
         rate = round(float(sd.query_devices(device)["default_samplerate"]))
         converted = convert_capture_audio(audio.astype(np.float32) / 32768.0, sample_rate, rate)
-        return _write(sd, converted.reshape(-1, 1), rate, device, None, stop)
+        return write_blocks(sd, converted.reshape(-1, 1), rate, device, None, stop)
 
 
-def _write(sd, audio: np.ndarray, rate: int, device, settings, stop: threading.Event) -> bool:
+def write_blocks(sd, audio: np.ndarray, rate: int, device, settings, stop: threading.Event) -> bool:
     block = max(1, int(rate * BLOCK_SECONDS))
     with sd.OutputStream(
         samplerate=rate,
