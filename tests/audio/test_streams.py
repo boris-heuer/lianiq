@@ -65,20 +65,20 @@ def test_playback_never_uses_default_endpoint(monkeypatch) -> None:
     calls = []
     monkeypatch.setattr(
         "lianiq.audio.playback_stream.play_wav",
-        lambda path, output_device: calls.append((path, output_device)),
+        lambda path, output_device, auto_convert: calls.append((path, output_device, auto_convert)),
     )
     playback = EndpointPlaybackStream(endpoint(EndpointFlow.RENDER))
 
     playback.play(Path("probe.wav"))
 
-    assert calls == [(Path("probe.wav"), 7)]
+    assert calls == [(Path("probe.wav"), 7, True)]  # WASAPI converts the rate
 
 
 def test_playback_reports_start_and_end_around_the_audio_also_on_failure(monkeypatch) -> None:
     """CAP-0177 WI-03: the optional playback start/end callback for the feedback guard."""
     states: list[object] = []
 
-    def play(path, output_device):
+    def play(path, output_device, auto_convert):
         states.append(("play", output_device))
         if str(path) == "broken.wav":
             raise RuntimeError("device gone")
