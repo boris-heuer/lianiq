@@ -58,13 +58,29 @@ def fake_sounddevice(monkeypatch, *, reject_auto_convert: bool = False, fail_sta
         def close(self):
             module.closed += 1
 
-    def play(data, samplerate, **kwargs):
-        if reject_auto_convert and kwargs.get("extra_settings") is not None:
-            raise PortAudioError("Invalid sample rate")
-        module.played.append((data, samplerate, kwargs))
+    class OutputStream:  # ``played`` holds (all frames, rate, open kwargs) per stream
+        def __init__(self, **kwargs):
+            if reject_auto_convert and kwargs.get("extra_settings") is not None:
+                raise PortAudioError("Invalid sample rate")
+            self.kwargs, self.blocks = kwargs, []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_exc):
+            data = np.concatenate(self.blocks) if self.blocks else np.zeros((0, 1))
+            data = data[:, 0] if data.shape[1] == 1 else data
+            module.played.append((data, self.kwargs["samplerate"], self.kwargs))
+            return False
+
+        def write(self, block):
+            self.blocks.append(block)
+
+        def abort(self):
+            return None
 
     module.InputStream = InputStream
-    module.play = play
+    module.OutputStream = OutputStream
     module.query_devices = lambda index: {"default_samplerate": 48_000.0}
     module._terminate = lambda: module.calls.append("terminate")
     module._initialize = lambda: module.calls.append("initialize")
@@ -142,21 +158,21 @@ def test_ac21_play_wav_opens_the_index_with_auto_convert(monkeypatch, tmp_path) 
     sd = fake_sounddevice(monkeypatch)
     play_wav(wav_file(tmp_path / "t.wav"), 5, auto_convert=True)
     _data, rate, kwargs = sd.played[0]
-    assert rate == 22_050 and kwargs["device"] == 5 and kwargs["blocking"] is True
+    assert rate == 22_050 and kwargs["device"] == 5
     assert kwargs["extra_settings"].auto_convert is True
 
 
 def test_play_wav_without_auto_convert_is_unchanged(monkeypatch, tmp_path) -> None:
     sd = fake_sounddevice(monkeypatch)
     play_wav(wav_file(tmp_path / "t.wav"), 5)
-    assert "extra_settings" not in sd.played[0][2]  # the Call Bridge path
+    assert sd.played[0][2]["extra_settings"] is None
 
 
 def test_t3_play_wav_resamples_to_the_device_rate(monkeypatch, tmp_path) -> None:
     sd = fake_sounddevice(monkeypatch, reject_auto_convert=True)
     play_wav(wav_file(tmp_path / "t.wav"), 5, auto_convert=True)
     data, rate, kwargs = sd.played[0]
-    assert rate == 48_000 and data.dtype == np.float32 and "extra_settings" not in kwargs
+    assert rate == 48_000 and data.dtype == np.float32 and kwargs["extra_settings"] is None
     assert data.shape == (round(2_205 * 48_000 / 22_050),)
 
 

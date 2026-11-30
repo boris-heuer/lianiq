@@ -120,8 +120,16 @@ class App:
 
         pids = set(self.pids())
         found = [w for w in Desktop(backend="uia").windows() if w.process_id() in pids]
-        found += [w for w in self.window.children() if w.element_info.control_type == "Window"]
-        return found
+        # Owned windows sit under their owner: a dialog under the main window, and the native
+        # folder picker under the pack details dialog (E-18, E-20, E-24, E-30): two levels.
+        level = [self.window, *found]
+        for _depth in range(2):
+            level = [child for window in level for child in _child_windows(window)]
+            found += level
+        unique: dict[Any, Any] = {}
+        for window in found:
+            unique.setdefault(_window_key(window), window)
+        return list(unique.values())
 
     def popup_nodes(self) -> list[Node]:
         """The nodes of every top-level window of the app (dialogs, popup menus)."""
@@ -160,6 +168,20 @@ class App:
 
     def close(self) -> int | None:
         return uia.close_app(self.process, self.window)
+
+
+def _child_windows(window: Any) -> list[Any]:
+    try:
+        return [w for w in window.children() if w.element_info.control_type == "Window"]
+    except Exception:  # noqa: BLE001 - closed while read
+        return []
+
+
+def _window_key(window: Any) -> Any:
+    try:
+        return tuple(window.element_info.runtime_id)
+    except Exception:  # noqa: BLE001 - closed while read: kept once by identity
+        return id(window)
 
 
 def settings_reset(ctx: RunContext) -> bool:

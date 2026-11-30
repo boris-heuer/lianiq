@@ -36,7 +36,9 @@ def c05(ctx: RunContext) -> Row:
 def c06(ctx: RunContext) -> Row:
     log = "logs/c06-call-bridge-self-test.txt"
     script = ["scripts/call_bridge_self_test.py"]
-    return proc.tool_row(ctx, "C-06", script, log, TIMEOUT_S, digest_only=True)
+    # The lane verdicts carry only timings and counts: they show why the row failed.
+    keep = ("PASS outbound", "FAIL outbound", "PASS inbound", "FAIL inbound", "FAIL prepare")
+    return proc.tool_row(ctx, "C-06", script, log, TIMEOUT_S, digest_only=True, keep=keep)
 
 
 def c09(ctx: RunContext) -> Row:

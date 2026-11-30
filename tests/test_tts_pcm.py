@@ -135,7 +135,7 @@ def test_play_pcm_opens_the_index_like_play_wav(monkeypatch) -> None:
     play_pcm(FRAMES, 22_050, 5, auto_convert=True)
     (data, rate, plain), (_data, _rate, converted) = sd.played
     assert data.tolist() == FRAMES.tolist() and rate == 22_050
-    assert plain["device"] == 5 and "extra_settings" not in plain
+    assert plain["device"] == 5 and plain["extra_settings"] is None
     assert converted["extra_settings"].auto_convert is True
 
 

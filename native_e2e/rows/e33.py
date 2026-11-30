@@ -13,15 +13,17 @@ at the end). The first pack row action that opens the details dialog (**Get…**
 model), its Tab cycle is walked and Escape closes it: the licence box stays unticked, so
 **Download** is never enabled and no connection is attempted. The first **Remove** is
 focused, Space opens the confirmation "Remove", its Tab cycle is walked and Escape cancels
-it; the pack rows are unchanged afterwards. A missing action is ``blocked`` with a named
-reason (``no-details-action``, ``no-remove-action``), never a failure.
+it; the pack rows are unchanged afterwards. With every image pack installed no row offers
+**Get…**, so the details dialog is walked in a second app over an empty ``models`` scratch
+folder (``models_swap``). A missing action is ``blocked`` with a named reason
+(``no-details-action``, ``no-remove-action``), never a failure.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from native_e2e import packs_import, uia_app
+from native_e2e import models_swap, packs_import, uia_app
 from native_e2e.context import RunContext
 from native_e2e.evidence.model import Check, Row, Status
 from native_e2e.rows import keys, ui
@@ -108,14 +110,36 @@ def _flow(app: Any, checks: list[Check]) -> None:
     _remove(app, s, checks, models)
 
 
+def _details_on_scratch(ctx: RunContext, checks: list[Check]) -> None:
+    """Every image pack is installed, so no row offers **Get…**: the details dialog is walked
+    in a second app over an empty ``models`` scratch folder, where every pack is *Get…*."""
+    checks.remove(next(item for item in checks if item.name == "no-details-action"))
+    s, models = ui.strings(), _models()
+    with models_swap.scratch_models(ctx, "e33"):
+        app = uia_app.launch(ctx)
+        try:
+            if not ui.select(app, s.NAV_LANGUAGE_PACKS, s.NAV_REGION):
+                checks.append(check("space-opens-details", False, "packs-not-selected"))
+                return
+            ready = lambda: _ready(app, s, models)
+            if ui.waited(checks, "scratch-pack-states-shown", ready, ui.MODEL_TIMEOUT_S):
+                _details(app, s, checks, models)
+        finally:
+            app.close()
+
+
 def run(ctx: RunContext) -> Row:
     checks: list[Check] = []
     uia_app.close_open(ctx)
     app = uia_app.launch(ctx)
     try:
-        _flow(app, checks)
+        try:
+            _flow(app, checks)
+        finally:
+            app.close()
+        if any(item.name == "no-details-action" for item in checks):
+            _details_on_scratch(ctx, checks)
     finally:
-        app.close()
         checks.append(check("settings-baseline-restored", uia_app.settings_reset(ctx)))
     failed = any(item.result is Status.FAIL for item in checks)
     blocked = next((item.name for item in checks if item.result is Status.BLOCKED), None)

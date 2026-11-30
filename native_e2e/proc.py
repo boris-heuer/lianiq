@@ -4,7 +4,7 @@
 it never retries. ``child_env`` drops ``QT_QPA_PLATFORM`` so the child uses the real window.
 ``tool_row`` is the shared shape of S-02, C-03 and C-04: exit 0 passes, the redacted output
 (or its last lines) is stored under ``logs/``. With ``digest_only`` the log holds only the
-output's SHA-256 and the duration, never an output line (scripts that print transcripts).
+output's SHA-256 and the duration, plus only the verdict lines named by ``keep`` (never text).
 """
 
 from __future__ import annotations
@@ -63,10 +63,13 @@ def tool_check(name: str, result: ToolResult) -> Check:
     return check(name, result.code == 0, detail)
 
 
-def digest_text(result: ToolResult, seconds: float) -> str:
-    """The digest-only log: the output's SHA-256 and the duration, no output line."""
+def digest_text(result: ToolResult, seconds: float, keep: Sequence[str] = ()) -> str:
+    """The digest-only log: the output's SHA-256 and the duration; of the output only the
+    lines that start with one of ``keep`` (verdict lines with metrics, never text)."""
     digest = hashlib.sha256(result.output.encode("utf-8")).hexdigest()
-    return f"output_sha256={digest}\nduration_s={seconds:.1f}\n"
+    kept = [line for line in result.output.splitlines() if keep and line.startswith(tuple(keep))]
+    head = f"output_sha256={digest}\nduration_s={seconds:.1f}\n"
+    return head + "".join(f"{line}\n" for line in kept)
 
 
 def tool_row(
@@ -77,12 +80,13 @@ def tool_row(
     timeout_s: float,
     tail: int | None = None,
     digest_only: bool = False,
+    keep: Sequence[str] = (),
 ) -> Row:
     """Run ``python <script...>`` from the checkout; pass iff it exits 0."""
     started = time.monotonic()
     result = run_tool([ctx.python, *script], ctx.repo, timeout_s)
     if digest_only:
-        artifact = ctx.write_log(log, digest_text(result, time.monotonic() - started))
+        artifact = ctx.write_log(log, digest_text(result, time.monotonic() - started, keep))
     else:
         lines = result.output.splitlines()
         if tail is not None:
