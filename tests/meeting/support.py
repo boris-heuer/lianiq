@@ -157,7 +157,9 @@ class SyntheticRenders:
         self.during = None
         self.gate: threading.Event | None = None
 
-    def __call__(self, samples, sample_rate: int, output_device: int | None = None) -> None:
+    def __call__(
+        self, samples, sample_rate: int, output_device: int | None = None, *, auto_convert=False
+    ) -> None:
         assert sample_rate == self.synthesizer.sample_rate
         index = int(samples[0]) - 1
         self.played.append(Played(output_device, self.synthesizer.calls[index][1]))
