@@ -53,3 +53,12 @@ def test_a_failed_create_junction_still_restores_the_image_junction(monkeypatch,
     with pytest.raises(OSError), models_swap.scratch_models(ctx, "g1"):
         pytest.fail("the block must not run")
     assert models_swap.points_to(ctx.repo / "models", models_swap.image_models(ctx))
+
+
+def test_c06_keeps_only_the_lane_verdicts(monkeypatch, ctx) -> None:
+    verdict = "FAIL outbound de>zh-Hans: end_to_end=3.412s queue=0.000s dropped=0 outputs=1"
+    result = proc.ToolResult(1, f"{LINE}\n{verdict}\n", False)
+    monkeypatch.setattr(proc, "run_tool", lambda args, cwd, timeout_s: result)
+    written = c05.c06(ctx)
+    text = (ctx.out / written.artifacts[0].path).read_text("utf-8")
+    assert text.endswith(f"{verdict}\n") and "Guten" not in text
