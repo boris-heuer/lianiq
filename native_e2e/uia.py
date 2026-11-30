@@ -15,6 +15,7 @@ child process (spec §9 item 2), so the window may belong to a child of the star
 
 from __future__ import annotations
 
+import _ctypes
 import subprocess
 import time
 from collections.abc import Callable
@@ -146,6 +147,13 @@ class Node:
 _FULL_DESCRIPTION = 30159  # UIA_FullDescriptionPropertyId: Qt's accessible description
 
 
+# A UIA call on an element that just went away or a busy UI thread raises COMError
+# (UIA_E_ELEMENTNOTAVAILABLE, timeout); a poll treats it as "not yet" (E-15).
+TRANSIENT_ERRORS: tuple[type[BaseException], ...] = (
+    (_ctypes.COMError,) if hasattr(_ctypes, "COMError") else ()
+)
+
+
 def _quiet(read: Callable[[], Any]) -> Any:
     try:
         return read()
@@ -228,7 +236,7 @@ def snapshot(root: Any) -> list[Node]:
             nodes.append(node)
             walk(child, (*parents, node.name))
 
-    walk(root, (root.element_info.name or "",))
+    walk(root, (_quiet(lambda: root.element_info.name) or "",))
     return nodes
 
 

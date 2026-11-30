@@ -60,8 +60,14 @@ def _session_rule(ctx, app: Any, s: Any, checks: list[Check], artifacts: list) -
         return False
     app.press(play)
     busy = s.SESSION_BUSY.format(mode=s.NAV_CONVERSATION)
-    probe = lambda: ui.shows(app.nodes(), busy) and not text_flow.running(app.nodes(), s)
-    if not ui.waited(checks, "play-refused-session-busy", probe):
+
+    def refused() -> bool:
+        # The banner names the notice "{severity}: {title}" (NOTICE_ACCESSIBLE_NAME).
+        nodes = app.nodes()
+        shown = any(n.visible and (n.name or "").endswith(busy) for n in nodes)
+        return shown and not text_flow.running(nodes, s)
+
+    if not ui.waited(checks, "play-refused-session-busy", refused):
         return False
     shot, artifact = text_flow.shot(ctx, app, SCREENS[0], before, "screenshot-busy-masked")
     checks.append(shot)

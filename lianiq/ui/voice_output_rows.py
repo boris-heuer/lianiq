@@ -17,8 +17,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from PySide6.QtCore import Signal
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -62,6 +62,19 @@ def offers_controls(controls: VoiceControls | None) -> bool:
     return controls.rate or controls.volume or (controls.speakers or 0) > 1
 
 
+class ToolButton(QToolButton):
+    """A tool button that Enter/Return activates like Space (AC-22/AC-28): Qt's tool buttons
+    react to Space only."""
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        enter = event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        plain = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if enter and plain == Qt.KeyboardModifier.NoModifier:
+            self.click()
+            return
+        super().keyPressEvent(event)
+
+
 class _LanguageRow(QWidget):
     """One language's switch, state label and actions; the actions wrap to a second line."""
 
@@ -77,11 +90,11 @@ class _LanguageRow(QWidget):
         policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
         self.state.setSizePolicy(policy)
         self.state.setMinimumWidth(self.state.fontMetrics().horizontalAdvance("M" * 8))
-        self.packs = QToolButton()
+        self.packs = ToolButton()
         self.packs.setText(strings.PACKS_OPEN)
         self.packs.setAccessibleName(strings.VOICE_PACKS_NAME.format(language=name))
         self.packs.clicked.connect(owner.packs_requested.emit)
-        self.options = QToolButton()
+        self.options = ToolButton()
         self.options.setText(strings.VOICE_OPTIONS)
         self.options.setAccessibleName(strings.VOICE_OPTIONS_NAME.format(language=name))
         self.options.clicked.connect(lambda: owner.options_requested.emit(str(language)))
@@ -122,11 +135,11 @@ class VoiceOutputRows(QWidget):
         self.playback = QWidget(self)
         playback = QHBoxLayout(self.playback)
         playback.setContentsMargins(0, 0, 0, 0)
-        self.replay_button = QToolButton()
+        self.replay_button = ToolButton()
         self.replay_button.setText(strings.VOICE_REPLAY)
         self.replay_button.setAccessibleName(strings.VOICE_REPLAY)
         self.replay_button.clicked.connect(self.replay_requested.emit)
-        self.stop_playback_button = QToolButton()
+        self.stop_playback_button = ToolButton()
         self.stop_playback_button.setText(strings.VOICE_STOP_PLAYBACK)
         self.stop_playback_button.setAccessibleName(strings.VOICE_STOP_PLAYBACK)
         self.stop_playback_button.clicked.connect(self.stop_playback_requested.emit)

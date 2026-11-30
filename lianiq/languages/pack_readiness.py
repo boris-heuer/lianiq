@@ -13,6 +13,7 @@ of ``capabilities``.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -27,6 +28,24 @@ PackFiles = Mapping[str, "tuple[PackFile, ...]"]
 
 def normalize_key(path: str) -> str:
     return "/".join(part for part in path.replace("\\", "/").split("/") if part)
+
+
+def relative_to_root(path: Path, root: Path) -> str | None:
+    """``path`` relative to ``root`` (posix), or ``None`` when it lies outside.
+
+    Compared first with both sides resolved (the on-disk spelling), then without following
+    links, so a junction or symlink inside ``root`` (for example a linked ``models`` folder)
+    still counts as inside.
+    """
+    for candidate, base in (
+        (path.resolve(), root.resolve()),
+        (Path(os.path.abspath(path)), Path(os.path.abspath(root))),
+    ):
+        try:
+            return candidate.relative_to(base).as_posix()
+        except ValueError:
+            continue
+    return None
 
 
 def normalize_pack_files(pack_files: PackFiles | None) -> dict[str, tuple[PackFile, ...]]:

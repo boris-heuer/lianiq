@@ -139,6 +139,12 @@ All notable user-visible changes are documented here.
 
 ### Fixed
 
+- Language packs in a linked `models` folder (junction or symbolic link) are no longer shown
+  as *Custom path*: they keep **Get…**, **Import…** and **Remove** and read as validated.
+- Call Bridge plays translations and route tests on devices whose rate differs from the voice
+  (for example 48 kHz virtual cables) instead of failing closed with `playback_failure`.
+- Keyboard: Enter activates **Voice options…**, **Replay** and **Stop playback** like Space;
+  screen readers read the Settings readiness text.
 - Call Bridge: the packaged build ships the operator checklist, so the *Real-call checklist*
   link shows there too; a clipping meter now names the volume to lower (lianiq#25).
 

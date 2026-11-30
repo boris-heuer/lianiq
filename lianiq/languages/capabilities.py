@@ -174,10 +174,7 @@ class ReadinessProbe:
         return ReadinessStatus.VALIDATED
 
     def _relative(self, path: Path) -> str | None:
-        try:
-            return path.resolve().relative_to(self.root.resolve()).as_posix()
-        except ValueError:
-            return None
+        return pack_readiness.relative_to_root(path, self.root)
 
     @staticmethod
     def _hash_file(path: Path) -> str:

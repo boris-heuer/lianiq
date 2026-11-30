@@ -153,7 +153,7 @@ class FakeText:
             self.clipboard = self.result
         elif name in ("Play translation", "Replay"):
             if self.conversation:
-                self.notices.append("Stop the Conversation session first")
+                self.notices.append("Info: Stop the Conversation session first")
             else:
                 self.playing, self.ends = True, 3 if name == "Replay" else 0
         elif name == "Stop":

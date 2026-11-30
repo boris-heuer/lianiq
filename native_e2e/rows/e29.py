@@ -32,11 +32,17 @@ MAX_LATENCY_S = 0.5
 HOLD_S = 10.0
 
 
-def _speaking(ctx, app, s, offset: int) -> bool:
+# The press landed while speech was active (the log line before the playback end).
+SPOKEN_STOPPED = "Spoken output stopped"
+
+
+def _speaking(ctx, app, s, offset: int):
+    """The enabled **Stop playback** button while the translation is spoken, else ``None``;
+    the caller presses this node at once: a second tree walk can outlast a short playback."""
     nodes = app.nodes()
     button = ui.find(nodes, s.VOICE_STOP_PLAYBACK, "Button")
     playing = button is not None and button.enabled and ui.shows(nodes, s.VOICE_MIC_PAUSED)
-    return playing and e15.SYNTHESIZED in e15.log_since(ctx, offset)
+    return button if playing and e15.SYNTHESIZED in e15.log_since(ctx, offset) else None
 
 
 def _stop(ctx, app, s, path, recorder, how: str, checks: list[Check]) -> tuple | None:
@@ -45,14 +51,12 @@ def _stop(ctx, app, s, path, recorder, how: str, checks: list[Check]) -> tuple |
     offset = e15.log_size(ctx)
     thread = voice.play_async(path)
     try:
-        if not ui.waited(
-            checks,
-            f"speaking-before-{how}",
-            lambda: _speaking(ctx, app, s, offset),
-            ui.MODEL_TIMEOUT_S,
-        ):
+        try:
+            button = ui.wait(lambda: _speaking(ctx, app, s, offset), ui.MODEL_TIMEOUT_S)
+        except TimeoutError:
+            checks.append(check(f"speaking-before-{how}", False, "timeout"))
             return None
-        button = ui.find(app.nodes(), s.VOICE_STOP_PLAYBACK, "Button")
+        checks.append(check(f"speaking-before-{how}", True))
         mark, at_key = recorder.mark(), e15.log_size(ctx)
         if how == "f9":
             app.keys("{F9}")
@@ -61,7 +65,8 @@ def _stop(ctx, app, s, path, recorder, how: str, checks: list[Check]) -> tuple |
         else:
             app.press(button)
             stopped = lambda: any(
-                line in e15.log_since(ctx, offset) for line in e15.PLAYBACK_STOPPED
+                line in e15.log_since(ctx, offset)
+                for line in (*e15.PLAYBACK_STOPPED, SPOKEN_STOPPED)
             )
         if not ui.waited(checks, f"stopped-with-{how}", stopped):
             return None

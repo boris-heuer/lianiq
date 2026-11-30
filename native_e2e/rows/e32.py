@@ -29,7 +29,8 @@ from native_e2e.evidence.model import Check, Method, Row
 from native_e2e.rows import e03, e13, e14, keys, ui
 from native_e2e.rows.common import check, make_row
 
-COPIES = 30  # pasted copies of D-03: about 3,100 characters, well below the limit
+COPIES = 150  # pasted copies of D-03: about 15,500 characters, well below the 50,000 limit;
+# the job must outlast one UIA poll on a loaded VM
 LONG = e13.FIXTURE + ("\n" + e13.FIXTURE) * COPIES
 
 
@@ -78,7 +79,7 @@ def _cancel(app: Any, s: Any, checks: list[Check]) -> None:
         checks.append(check("enter-on-focused-button", False, "not-a-tab-stop"))
         return
     app.keys("{ENTER}")
-    probe = lambda: ui.find(app.nodes(), s.TEXT_CANCEL, "Button")
+    probe = lambda: keys.focused_is(app, s.TEXT_CANCEL)  # one UIA call, not a tree walk
     if not ui.waited(checks, "enter-on-focused-button", probe):
         return
     checks.append(check("focused-button-named-cancel", keys.focused_is(app, s.TEXT_CANCEL)))

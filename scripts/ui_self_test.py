@@ -106,6 +106,7 @@ def main() -> int:
                 application.exit(9)
                 return
         window.stop_button.click()  # Stop (F9) in the session strip, from Settings
+        window.conversation.wait_stopped()  # Stop is asynchronous since lianiq#259
         application.processEvents()
         if window.capture.running or window.session_owner.state is not SessionState.IDLE:
             print("FAIL navigation: Stop from Settings did not stop the session", flush=True)

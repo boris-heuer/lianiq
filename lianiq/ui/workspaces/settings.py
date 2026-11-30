@@ -51,9 +51,18 @@ _SELECTABLE = (
 )
 
 
+class _ReadOnlyLabel(QLabel):
+    """A QLabel whose text also reaches UI Automation: Qt exposes only the accessible name of
+    a label there, so the text is mirrored into the accessible description (HelpText)."""
+
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        self.setAccessibleDescription(text)
+
+
 def read_only_value(name: str) -> QLabel:
     """A full, selectable, read-only text value named ``name`` for assistive technology."""
-    value = QLabel()
+    value = _ReadOnlyLabel()
     value.setObjectName("readOnlyValue")  # the stylesheet's focus outline (WI-05)
     value.setTextFormat(Qt.TextFormat.PlainText)
     value.setTextInteractionFlags(_SELECTABLE)

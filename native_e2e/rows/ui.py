@@ -41,7 +41,10 @@ def wait[T](probe: Callable[[], T | None], timeout_s: float | None = None) -> T:
     found: list[T] = []
 
     def ready() -> bool:
-        value = probe()
+        try:
+            value = probe()
+        except uia.TRANSIENT_ERRORS:  # the element went away or the UI was busy: poll again
+            return False
         if value:
             found.append(value)
         return bool(value)
