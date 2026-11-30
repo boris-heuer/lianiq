@@ -7,6 +7,7 @@ records a pressed **Yes** (removal) and the rows never press one.
 
 from __future__ import annotations
 
+import contextlib
 import json
 
 import pytest
@@ -157,9 +158,19 @@ def test_e33_passes_and_never_confirms_a_dialog(ctx, monkeypatch) -> None:
 
 @pytest.mark.parametrize("knob", ["no_get", "no_remove"])
 def test_e33_is_blocked_with_a_named_reason_without_the_action(ctx, monkeypatch, knob) -> None:
+    swaps: list[str] = []
+
+    @contextlib.contextmanager
+    def scratch(_ctx, group):
+        swaps.append(group)
+        yield None
+
+    monkeypatch.setattr(e33.models_swap, "scratch_models", scratch)
     row, _app = run_row(e33, ctx, monkeypatch, **{knob: True})
     reason = {"no_get": "no-details-action", "no_remove": "no-remove-action"}[knob]
     assert row.status is Status.BLOCKED and row.reason == reason
+    # Without Get… on the image packs the details dialog is tried over empty scratch models.
+    assert swaps == (["e33"] if knob == "no_get" else [])
 
 
 @pytest.mark.parametrize(
