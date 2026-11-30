@@ -139,6 +139,9 @@ All notable user-visible changes are documented here.
 
 ### Fixed
 
+- Stopping spoken output, a replay or the Call Bridge playback while audio plays no longer
+  can crash Lianiq: playback now stops within 50 ms on its own thread instead of a second,
+  concurrent close of the audio stream.
 - Language packs in a linked `models` folder (junction or symbolic link) are no longer shown
   as *Custom path*: they keep **Get…**, **Import…** and **Remove** and read as validated.
 - Call Bridge plays translations and route tests on devices whose rate differs from the voice
