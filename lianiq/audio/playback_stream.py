@@ -35,10 +35,13 @@ class EndpointPlaybackStream:
         self.endpoint = endpoint
 
     def play(self, path: Path | str) -> None:
-        self._notify_around(lambda: play_wav(Path(path), self.endpoint.runtime_index))
+        self._notify_around(
+            lambda: play_wav(Path(path), self.endpoint.runtime_index, auto_convert=True)
+        )
 
     def play_pcm(self, samples: np.ndarray, sample_rate: int) -> None:
-        self._notify_around(lambda: play_pcm(samples, sample_rate, self.endpoint.runtime_index))
+        index = self.endpoint.runtime_index  # a WASAPI endpoint: let shared mode convert the rate
+        self._notify_around(lambda: play_pcm(samples, sample_rate, index, auto_convert=True))
 
     def _notify_around(self, playback: Callable[[], None]) -> None:
         notify = self.on_playback_state
