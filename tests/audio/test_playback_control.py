@@ -47,9 +47,9 @@ def test_the_stream_uses_the_same_index_and_auto_convert_as_play_wav(monkeypatch
 
     sd = with_output_stream(fake_sounddevice(monkeypatch))
     play_wav(wav_file(tmp_path / "t.wav"), 7, auto_convert=True)
-    wav_kwargs = sd.played[0][2]
+    wav_kwargs = sd.streams[0].kwargs
     assert play_pcm_interruptible(tone(16_000), 16_000, 7, threading.Event()) is True
-    stream = sd.streams[0]
+    stream = sd.streams[1]
     assert stream.kwargs["device"] == wav_kwargs["device"] == 7
     assert stream.kwargs["extra_settings"].auto_convert is wav_kwargs["extra_settings"].auto_convert
     assert stream.kwargs["samplerate"] == 16_000 and stream.kwargs["channels"] == 1
@@ -71,3 +71,25 @@ def test_a_device_rejecting_auto_convert_gets_resampled_audio(monkeypatch):
     stream = sd.streams[0]
     assert stream.kwargs["samplerate"] == 48_000 and stream.kwargs["extra_settings"] is None
     assert stream.kwargs["dtype"] == "float32"
+
+
+def test_stop_playback_ends_play_pcm_on_its_own_thread(monkeypatch):
+    """native-e2e C-03: no global ``sd.stop()`` from another thread (double close)."""
+    from lianiq.audio.playback import play_pcm, stop_playback
+
+    started, stopped = threading.Event(), threading.Event()
+
+    def on_write(count: int) -> None:
+        if count == 2:
+            started.set()
+            stopped.wait(5)  # the device is still playing block 2
+
+    sd = with_output_stream(fake_sounddevice(monkeypatch), on_write=on_write)
+    sd.stop = lambda: (_ for _ in ()).throw(AssertionError("sd.stop must not be called"))
+    player = threading.Thread(target=play_pcm, args=(tone(seconds=60.0), 22_050, 3))
+    player.start()
+    assert started.wait(5)
+    stop_playback()
+    stopped.set()
+    player.join(5)
+    assert not player.is_alive() and sd.streams[0].aborted
