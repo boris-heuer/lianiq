@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from lianiq.languages.capabilities import CapabilityCatalog, DirectedEdge, ReadinessStatus
-from lianiq.languages.pack_readiness import normalize_key
+from lianiq.languages.pack_readiness import normalize_key, relative_to_root
 from lianiq.languages.registry import Availability, LanguageId, LanguageRegistry
 from lianiq.packs.catalog import PackCatalog, PackDefinition, PackFile, PackKind
 from lianiq.packs.errors import PackFileError
@@ -103,10 +103,8 @@ def _configured(config: AppConfig, kind: PackKind, subject: str) -> str:
 def _relative_key(project_root: Path, value: str) -> str | None:
     path = Path(value).expanduser()
     path = path if path.is_absolute() else project_root / path
-    try:
-        return normalize_key(path.resolve().relative_to(project_root.resolve()).as_posix())
-    except ValueError:
-        return None
+    relative = relative_to_root(path, project_root)
+    return normalize_key(relative) if relative is not None else None
 
 
 def _default_paths(pack: PackDefinition, files: tuple[PackFile, ...]) -> set[str]:
