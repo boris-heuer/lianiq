@@ -143,11 +143,13 @@ def test_endpoint_play_pcm_reports_start_and_end_around_the_buffer(monkeypatch) 
     played: list[object] = []
     monkeypatch.setattr(
         "lianiq.audio.playback_stream.play_pcm",
-        lambda samples, rate, device: played.append((samples.size, rate, device)),
+        lambda samples, rate, device, auto_convert: played.append(
+            (samples.size, rate, device, auto_convert)
+        ),
     )
     endpoint = AudioEndpointRef("id", "Speaker", EndpointFlow.RENDER, "Windows WASAPI", 7)
     stream = EndpointPlaybackStream(endpoint, on_playback_state=played.append)
 
     stream.play_pcm(FRAMES, 22_050)
 
-    assert played == [True, (5, 22_050, 7), False]
+    assert played == [True, (5, 22_050, 7, True), False]
