@@ -100,7 +100,9 @@ What the script does:
 
 **PO step during the build:** if Windows asks whether to trust the VB-Audio driver publisher,
 open the VM console (Hyper-V Manager › `lianiq-native-e2e` › **Connect**) and confirm it. The
-build waits up to 5 minutes for the active endpoints `CABLE Input` and `CABLE Output`. While
+build waits up to 5 minutes for the active endpoints `CABLE Input` and `CABLE Output`, then
+makes `CABLE Input` the Windows default playback device and stops if a call cable
+(`CABLE-A …`/`CABLE-B …`) stays default (row E-37). While
 the guest provisions, Ctrl+C is ignored, so copying text cannot end the build.
 
 **Record the image (e2e plan S-04):** copy the printed image id, Windows build and host OS
