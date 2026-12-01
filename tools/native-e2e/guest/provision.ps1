@@ -38,6 +38,7 @@ $SidUsers = '*S-1-5-32-545'
 $WfpConnectionAudit = '{0CCE9226-69AE-11D9-BED3-505054503030}'
 $script:Step = 'start'
 . (Join-Path $PSScriptRoot 'activation.ps1')
+. (Join-Path $PSScriptRoot 'default-audio.ps1')
 
 function Invoke-Step([string]$Name, [scriptblock]$Body) {
     $script:Step = $Name
@@ -280,6 +281,8 @@ try {
             Remove-Item -LiteralPath $package, (Join-Path $Setup $inputs.vb_cable_ab.file) -Recurse -Force -ErrorAction SilentlyContinue
         }
     }
+
+    Invoke-Step 'default-render' { Set-DefaultRenderCableInput }
 
     $phrase = $null
     Invoke-Step 'test-phrase' {

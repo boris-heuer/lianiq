@@ -60,7 +60,10 @@ def test_the_guest_installs_a_plus_b_like_vb_cable_and_waits_for_its_endpoints()
 def test_activation_moved_to_a_dot_sourced_guest_script_the_host_copies() -> None:
     assert ". (Join-Path $PSScriptRoot 'activation.ps1')" in PROVISION
     assert "function Invoke-GuestActivation" in code(GUEST / "activation.ps1")
-    assert "'provision.ps1', 'activation.ps1', 'admin-helper.ps1', 'runner-logon.ps1'" in IMAGE
+    assert (
+        "'provision.ps1', 'activation.ps1', 'default-audio.ps1', 'admin-helper.ps1', "
+        "'runner-logon.ps1'"
+    ) in IMAGE
 
 
 def test_every_guest_function_is_defined_once_across_provision_and_activation() -> None:

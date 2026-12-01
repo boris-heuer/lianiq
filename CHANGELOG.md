@@ -139,6 +139,9 @@ All notable user-visible changes are documented here.
 
 ### Fixed
 
+- native-e2e image: provisioning makes `CABLE Input` the Windows default playback device after
+  the cables are installed and stops the build if `CABLE-A`/`CABLE-B` stays default, so the
+  notification sound of row E-37 no longer lands on the call cable (lianiq#198).
 - Stopping spoken output, a replay or the Call Bridge playback while audio plays no longer
   can crash Lianiq: playback now stops within 50 ms on its own thread instead of a second,
   concurrent close of the audio stream.

@@ -132,3 +132,19 @@ def test_the_licence_query_rides_out_a_stopping_licensing_service() -> None:
     outcome = licence_query_run(99)
     assert outcome[0].startswith("error=") and "service is stopping" in outcome[0]
     assert outcome[1] == "calls=6"  # bounded: about a minute, then the step fails
+
+
+def test_cable_input_becomes_the_default_render_device_after_the_cables() -> None:
+    # Run 46617321217: E-37 blocked, the VM's default render device was CABLE-A Input.
+    guest = code(GUEST / "provision.ps1")
+    audio = code(GUEST / "default-audio.ps1")
+    assert ". (Join-Path $PSScriptRoot 'default-audio.ps1')" in guest
+    at = guest.index("Invoke-Step 'default-render' { Set-DefaultRenderCableInput }")
+    assert guest.index("Invoke-Step 'vb-cable-ab'") < at < guest.index("Invoke-Step 'test-phrase'")
+    step = audio[audio.index("function Set-DefaultRenderCableInput") :]
+    assert "Get-RenderEndpointId 'CABLE Input'" in step
+    assert "[LianiqE2e.DefaultAudio]::SetRender($id)" in step
+    assert "foreach ($role in 0, 1, 2)" in step and "if ($name -cne 'CABLE Input') {" in step
+    assert "for (int role = 0; role < 3; role++)" in audio
+    for forbidden in ("Install-Module", "PSGallery", "AudioDeviceCmdlets", "Invoke-WebRequest"):
+        assert forbidden not in guest + audio
