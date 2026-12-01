@@ -214,7 +214,7 @@ if ($VbCableAbPackage) {
     Copy-Item -LiteralPath $VbCableAbPackage -Destination (Join-Path $payload $vbAbFile)
     $vbCableAb = [ordered]@{ file = $vbAbFile; sha256 = Get-NativeE2eSha256 (Join-Path $payload $vbAbFile) }
 }
-foreach ($guestScript in 'provision.ps1', 'activation.ps1', 'admin-helper.ps1', 'runner-logon.ps1') {
+foreach ($guestScript in 'provision.ps1', 'activation.ps1', 'default-audio.ps1', 'admin-helper.ps1', 'runner-logon.ps1') {
     Copy-Item -LiteralPath (Join-Path $GuestDir $guestScript) -Destination $payload
 }
 Copy-Item -LiteralPath (Join-Path $RepoRoot 'native_e2e\data\make_test_phrase.py') -Destination $payload
