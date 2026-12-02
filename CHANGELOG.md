@@ -119,6 +119,8 @@ All notable user-visible changes are documented here.
 
 ### Changed
 
+- README screenshot `docs/assets/application-ui.png` updated to the current conversation page
+  (native-e2e run 46617321217, accepted by the PO); it is also the reference of row SHOT.
 - The **Call Bridge** setup page is rebuilt around two paths, **You → call** and **Call → you**,
   each with its two devices (full Windows names), a level meter that says *Signal*, *No signal
   for 5 s* with a hint, or *Too loud (clipping)*, and a *How to set up the call app* help text.
