@@ -10,8 +10,9 @@
 # newest release that was at least two weeks old when this lock was written. 1.5.0
 # (2026-11-09) is a new minor line not yet proven with pywinauto 0.6.9 in the VM.
 # six: a runtime requirement of pywinauto 0.6.9 that requirements-lock.txt does not contain.
-comtypes==1.4.17 \
-    --hash=sha256:4e0a221dde2c589b82977bed802efd71cd5eb67a380347b732e02735e597f586
+comtypes==1.5.1 \
+    --hash=sha256:364728c248bab2e5306739b008cebd203fc4d8293c5e3fc70d418e72a6c51be7 \
+    --hash=sha256:b0dad7f2e0d3112d0d0482b36070a994ecf78888f1aa57766cadad7cd90fb2c0
     # via pywinauto
 psutil==7.2.2 \
     --hash=sha256:eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988
